@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0d2b1a"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="PoultryLog"/>
+<link rel="manifest" href="manifest.json"/>
+<title>PoultryLog – Namakkal Consultant</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0d2b1a;--bg2:#122d1e;--surface:#1a3d28;--surface2:#1f4830;
+  --border:#2a5c38;--green:#3a9e5f;--green-bright:#4ec97a;--green-pale:#d0f0dc;
+  --amber:#f5a623;--amber-dark:#e8872a;--red:#e8504a;--blue:#4a9eff;
+  --text:#e8f5ec;--text-mid:#8db89a;--text-dim:#567060;
+  --mono:'JetBrains Mono',monospace;--sans:'Plus Jakarta Sans',sans-serif;
+  --r:14px;--r-sm:9px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);}
+body{font-family:var(--sans);color:var(--text);display:flex;flex-direction:column;max-width:480px;margin:0 auto;height:100dvh;min-height:0;}
+
+#topbar{background:var(--bg);border-bottom:1px solid var(--border);padding:13px 16px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:10;}
+.tb-brand{display:flex;align-items:center;gap:9px;}
+.tb-icon{width:34px;height:34px;background:var(--green);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+.tb-title{font-size:1rem;font-weight:800;letter-spacing:-0.4px;}
+.tb-sub{font-size:0.6rem;color:var(--text-dim);margin-top:1px;font-weight:500;}
+#tb-date{font-family:var(--mono);font-size:0.63rem;color:var(--text-dim);text-align:right;line-height:1.5;}
+
+#tabbar{background:var(--bg2);display:flex;flex-shrink:0;border-top:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;}
+#tabbar::-webkit-scrollbar{display:none;}
+.tab{flex:0 0 calc(100%/6);min-width:52px;display:flex;flex-direction:column;align-items:center;padding:7px 2px 9px;gap:2px;cursor:pointer;color:var(--text-dim);font-size:0.48rem;font-weight:700;letter-spacing:0.2px;text-transform:uppercase;border:none;background:none;transition:color 0.18s;}
+.tab svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.tab.active{color:var(--green-bright);position:relative;}
+.tab.active::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--green-bright);border-radius:2px 2px 0 0;}
+
+#screens{flex:1;overflow:hidden;position:relative;min-height:0;}
+.screen{position:absolute;inset:0;overflow-y:scroll;overflow-x:hidden;padding:13px;display:none;flex-direction:column;gap:11px;-webkit-overflow-scrolling:touch;}
+#screen-settings{overflow-y:scroll !important;}
+.screen.active{display:flex;}
+
+.slabel{font-size:0.62rem;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.6px;}
+
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 8px;text-align:center;}
+.stat-num{font-family:var(--mono);font-size:1.55rem;font-weight:500;color:var(--green-bright);}
+.stat-lbl{font-size:0.56rem;color:var(--text-dim);font-weight:700;text-transform:uppercase;letter-spacing:0.4px;margin-top:2px;}
+
+.vcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 13px;border-left:3px solid var(--green);cursor:pointer;transition:transform 0.1s;}
+.vcard:active{transform:scale(0.98);}
+.vcard.fu-today{border-left-color:var(--red);}
+.vcard.fu-soon{border-left-color:var(--amber);}
+.vname{font-size:0.88rem;font-weight:800;}
+.vmeta{font-size:0.65rem;color:var(--text-mid);margin-top:3px;display:flex;flex-wrap:wrap;gap:7px;}
+.vflocks{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.fpill{font-size:0.58rem;font-weight:700;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:2px 8px;color:var(--text-mid);}
+.fpill.hi{border-color:var(--amber);color:var(--amber);}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.tag{font-size:0.58rem;font-weight:700;padding:2px 7px;border-radius:20px;background:var(--surface2);color:var(--text-mid);border:1px solid var(--border);}
+.tag.g{color:var(--green-bright);border-color:var(--green);}
+.tag.a{color:var(--amber);border-color:var(--amber-dark);}
+.tag.r{color:var(--red);border-color:var(--red);}
+.tag.b{color:var(--blue);border-color:var(--blue);}
+
+.cccard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 14px;cursor:pointer;transition:transform 0.1s;}
+.cccard:active{transform:scale(0.98);}
+.ccname{font-size:0.92rem;font-weight:800;}
+.ccmeta{font-size:0.65rem;color:var(--text-mid);margin-top:3px;display:flex;flex-wrap:wrap;gap:7px;}
+.cc-stats{display:flex;gap:7px;margin-top:9px;}
+.cc-stat{background:var(--surface2);border-radius:7px;padding:5px 9px;font-size:0.6rem;color:var(--text-mid);font-weight:600;display:flex;flex-direction:column;align-items:center;gap:1px;}
+.cc-stat strong{font-family:var(--mono);font-size:0.82rem;color:var(--green-bright);}
+
+.empty{text-align:center;padding:34px 20px;color:var(--text-dim);display:flex;flex-direction:column;align-items:center;gap:8px;}
+.empty svg{width:40px;height:40px;opacity:0.2;stroke:currentColor;fill:none;stroke-width:1.5;}
+.empty p{font-size:0.8rem;}
+
+#fab{position:fixed;bottom:66px;right:15px;width:50px;height:50px;border-radius:50%;background:var(--green);color:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(58,158,95,0.5);font-size:1.5rem;z-index:100;transition:transform 0.12s;}
+#fab:active{transform:scale(0.91);}
+
+.mo{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;display:none;align-items:flex-end;}
+.mo.open{display:flex;}
+.mbox{background:var(--bg2);width:100%;max-height:95dvh;border-radius:20px 20px 0 0;overflow-y:auto;padding:0 0 36px;animation:slideUp 0.25s cubic-bezier(.32,.72,0,1);-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-bottom:none;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.mhandle{width:36px;height:3px;background:var(--border);border-radius:2px;margin:10px auto 0;}
+.mtitle{font-size:0.93rem;font-weight:800;padding:10px 15px 11px;color:var(--text);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.mclose{background:none;border:none;color:var(--text-dim);font-size:1.3rem;cursor:pointer;}
+.mbody{padding:13px 15px;display:flex;flex-direction:column;gap:12px;}
+
+.fg{display:flex;flex-direction:column;gap:4px;}
+.flbl{font-size:0.63rem;font-weight:800;color:var(--green-bright);text-transform:uppercase;letter-spacing:0.4px;}
+.fi,.fsel,.fta{border:1.5px solid var(--border);border-radius:var(--r-sm);padding:9px 11px;font-family:var(--sans);font-size:0.84rem;color:var(--text);background:var(--surface);outline:none;width:100%;transition:border-color 0.15s;}
+.fi:focus,.fsel:focus,.fta:focus{border-color:var(--green);}
+.fi::placeholder,.fta::placeholder{color:var(--text-dim);}
+.fsel option{background:var(--surface);}
+.fta{resize:none;min-height:60px;}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.msec{font-size:0.62rem;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.6px;padding-top:4px;border-top:1px solid var(--border);margin-top:2px;}
+
+.btn{padding:10px 15px;border-radius:var(--r-sm);font-family:var(--sans);font-size:0.82rem;font-weight:700;cursor:pointer;border:none;transition:transform 0.1s;letter-spacing:0.1px;}
+.btn:active{transform:scale(0.97);}
+.btn-green{background:var(--green);color:white;}
+.btn-outline{background:transparent;color:var(--green-bright);border:1.5px solid var(--green);}
+.btn-red{background:rgba(232,80,74,0.1);color:var(--red);border:1px solid var(--red);}
+.btn-blue{background:rgba(74,158,255,0.12);color:var(--blue);border:1px solid var(--blue);}
+.btn-amber{background:rgba(245,166,35,0.12);color:var(--amber);border:1px solid var(--amber);}
+.btn-row{display:flex;gap:8px;}
+.btn-row .btn{flex:1;}
+
+.fblock{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:11px 12px;display:flex;flex-direction:column;gap:9px;}
+.fblock-hd{font-size:0.68rem;font-weight:800;color:var(--amber);text-transform:uppercase;letter-spacing:0.3px;display:flex;align-items:center;justify-content:space-between;}
+.rmflock{background:none;border:none;color:var(--red);font-size:0.75rem;cursor:pointer;font-family:var(--sans);font-weight:700;}
+#flocks-wrap{display:flex;flex-direction:column;gap:9px;}
+.addflock{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px;border-radius:var(--r-sm);border:1.5px dashed var(--border);background:transparent;color:var(--text-dim);font-family:var(--sans);font-size:0.78rem;font-weight:700;cursor:pointer;width:100%;transition:border-color 0.15s,color 0.15s;}
+.addflock:hover{border-color:var(--green);color:var(--green-bright);}
+
+#cpick-wrap{position:relative;}
+#cpick-input{width:100%;padding:9px 11px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--sans);font-size:0.84rem;background:var(--surface);color:var(--text);outline:none;}
+#cpick-input:focus{border-color:var(--green);}
+#cpick-input::placeholder{color:var(--text-dim);}
+#cpick-dd{position:absolute;top:100%;left:0;right:0;background:var(--bg2);border:1.5px solid var(--green);border-radius:var(--r-sm);z-index:300;max-height:170px;overflow-y:auto;display:none;margin-top:2px;}
+#cpick-dd.open{display:block;}
+.cpick-row{padding:9px 12px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--border);color:var(--text);display:flex;justify-content:space-between;align-items:center;}
+.cpick-row:last-child{border-bottom:none;}
+.cpick-row:hover{background:var(--surface2);}
+.cpick-sub{font-size:0.63rem;color:var(--text-dim);}
+
+#det{position:fixed;inset:0;background:var(--bg);z-index:150;display:none;flex-direction:column;animation:slideR 0.2s ease;}
+#det.open{display:flex;}
+@keyframes slideR{from{transform:translateX(100%);}to{transform:translateX(0);}}
+#det-top{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 15px;display:flex;align-items:center;gap:10px;flex-shrink:0;}
+#det-back{background:none;border:none;color:var(--text);font-size:1.3rem;cursor:pointer;}
+.det-name{font-size:0.97rem;font-weight:800;}
+.det-sub{font-size:0.63rem;color:var(--text-dim);margin-top:1px;}
+#det-body{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:11px;}
+.dsec{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.dsec-t{background:var(--surface2);padding:8px 13px;font-size:0.63rem;font-weight:800;color:var(--green-bright);text-transform:uppercase;letter-spacing:0.5px;}
+.drow{display:flex;justify-content:space-between;align-items:flex-start;padding:7px 13px;border-bottom:1px solid var(--border);gap:10px;}
+.drow:last-child{border-bottom:none;}
+.dkey{font-size:0.68rem;color:var(--text-dim);font-weight:600;min-width:100px;}
+.dval{font-size:0.76rem;color:var(--text);font-weight:500;text-align:right;flex:1;word-break:break-word;}
+#det-acts{display:flex;gap:8px;padding:11px 13px;flex-shrink:0;border-top:1px solid var(--border);}
+#det-acts .btn{flex:1;}
+
+.vhi{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:9px 11px;cursor:pointer;margin-bottom:7px;}
+.vhi-date{font-family:var(--mono);font-size:0.68rem;color:var(--green-bright);}
+.vhi-info{font-size:0.7rem;color:var(--text-mid);margin-top:3px;}
+
+.sw{position:relative;}
+.sw input{width:100%;padding:10px 13px 10px 38px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--sans);font-size:0.84rem;background:var(--surface);color:var(--text);outline:none;}
+.sw input:focus{border-color:var(--green);}
+.sw input::placeholder{color:var(--text-dim);}
+.sw svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--text-dim);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+#cal-hd{display:flex;align-items:center;justify-content:space-between;padding:2px 0 10px;}
+#cal-mo{font-size:0.88rem;font-weight:800;}
+.cnav{background:var(--surface2);border:1px solid var(--border);border-radius:7px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-mid);font-size:0.95rem;}
+#cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.cdn{text-align:center;font-size:0.56rem;font-weight:800;color:var(--text-dim);text-transform:uppercase;padding:2px 0;}
+.cd{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:0.72rem;cursor:pointer;transition:background 0.1s;position:relative;color:var(--text-mid);}
+.cd:hover{background:var(--surface2);}
+.cd.today{background:var(--surface2);color:var(--green-bright);font-weight:700;}
+.cd.sel{background:var(--green);color:white;font-weight:700;}
+.cd.has::after{content:'';position:absolute;bottom:2px;width:3px;height:3px;border-radius:50%;background:var(--amber);}
+.cd.sel.has::after{background:white;}
+.cd.om{opacity:0.3;}
+
+/* ── REPORTS SCREEN ── */
+.report-hero{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;}
+.report-mo-sel{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.report-mo-sel select{flex:1;} 
+.report-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.rs-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;text-align:center;}
+.rs-num{font-family:var(--mono);font-size:1.4rem;font-weight:500;color:var(--green-bright);}
+.rs-lbl{font-size:0.58rem;color:var(--text-dim);font-weight:700;text-transform:uppercase;letter-spacing:0.4px;margin-top:2px;}
+
+/* ── SETTINGS SCREEN ── */
+.settings-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.settings-hd{background:var(--surface2);padding:9px 14px;font-size:0.65rem;font-weight:800;color:var(--green-bright);text-transform:uppercase;letter-spacing:0.5px;}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--border);gap:12px;}
+.settings-row:last-child{border-bottom:none;}
+.settings-label{font-size:0.82rem;font-weight:600;color:var(--text);}
+.settings-sub{font-size:0.65rem;color:var(--text-dim);margin-top:2px;}
+.toggle{width:42px;height:24px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0;border:none;}
+.toggle.on{background:var(--green);}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:white;top:3px;left:3px;transition:transform 0.2s;}
+.toggle.on::after{transform:translateX(18px);}
+
+#ib{background:var(--amber-dark);color:white;padding:8px 13px;display:none;align-items:center;justify-content:space-between;font-size:0.73rem;font-weight:700;flex-shrink:0;gap:7px;}
+#ib button{background:white;color:var(--amber-dark);border:none;border-radius:6px;padding:4px 10px;font-weight:800;font-size:0.68rem;cursor:pointer;}
+#ib-x{background:none!important;color:white!important;padding:0 3px!important;}
+
+/* toast */
+#toast{position:fixed;bottom:130px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);color:var(--text);padding:9px 18px;border-radius:20px;font-size:0.78rem;font-weight:600;border:1px solid var(--border);z-index:999;opacity:0;transition:opacity 0.3s,transform 0.3s;pointer-events:none;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+::-webkit-scrollbar{width:2px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div id="ib">
+  <span>📲 Install PoultryLog on your phone</span>
+  <button id="ib-install">Install</button>
+  <button id="ib-x" class="btn">✕</button>
+</div>
+
+<div id="topbar">
+  <div class="tb-brand">
+    <div class="tb-icon">🐔</div>
+    <div><div class="tb-title">PoultryLog</div><div class="tb-sub">Namakkal Poultry Consultant</div></div>
+  </div>
+  <div id="tb-date"></div>
+</div>
+
+<div id="tabbar">
+  <button class="tab active" data-tab="today">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Today
+  </button>
+  <button class="tab" data-tab="followups">
+    <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Follow-ups
+  </button>
+  <button class="tab" data-tab="clients">
+    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Clients
+  </button>
+  <button class="tab" data-tab="calendar">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="8" cy="16" r="1" fill="currentColor"/><circle cx="12" cy="16" r="1" fill="currentColor"/><circle cx="16" cy="16" r="1" fill="currentColor"/></svg>Calendar
+  </button>
+  <button class="tab" data-tab="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Search
+  </button>
+  <button class="tab" data-tab="settings">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>More
+  </button>
+</div>
+
+<div id="screens">
+
+  <!-- TODAY -->
+  <div class="screen active" id="screen-today">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="s-today">0</div><div class="stat-lbl">Today</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-fu">0</div><div class="stat-lbl">Follow-ups</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-cl">0</div><div class="stat-lbl">Clients</div></div>
+    </div>
+    <div class="slabel">Today's Visits</div>
+    <div id="today-list"></div>
+  </div>
+
+  <!-- FOLLOW-UPS -->
+  <div class="screen" id="screen-followups">
+    <div class="slabel">Upcoming Follow-ups</div>
+    <div id="fu-list"></div>
+  </div>
+
+  <!-- CLIENTS -->
+  <div class="screen" id="screen-clients">
+    <div class="sw">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="cl-search" placeholder="Search clients…"/>
+    </div>
+    <div id="cl-list"></div>
+  </div>
+
+  <!-- REPORTS -->
+  <div class="screen" id="screen-reports">
+    <div class="report-hero">
+      <div class="slabel" style="margin-bottom:10px;">Monthly Report</div>
+      <div class="report-mo-sel">
+        <select class="fsel" id="report-month" style="flex:1;"></select>
+        <select class="fsel" id="report-year" style="width:90px;"></select>
+      </div>
+      <div class="report-stats" id="report-stats"></div>
+      <button class="btn btn-blue" id="export-pdf-btn" style="width:100%;">📄 Export as PDF</button>
+    </div>
+    <div class="slabel" id="report-visits-label">Visits this month</div>
+    <div id="report-visits-list"></div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="screen" id="screen-calendar">
+    <div class="slabel" style="margin-bottom:4px;">Calendar View</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 13px;">
+      <div id="cal-hd">
+        <button class="cnav" id="cal-prev">‹</button>
+        <div id="cal-mo"></div>
+        <button class="cnav" id="cal-next">›</button>
+      </div>
+      <div id="cal-grid"></div>
+    </div>
+    <div class="slabel" id="cal-day-lbl" style="margin-top:4px;">Select a date to view visits</div>
+    <div id="cal-day-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="screen" id="screen-search">
+    <div class="slabel" style="margin-bottom:4px;">Search Visits</div>
+    <div class="sw">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="srch-input" placeholder="Search farmer, village, breed, symptoms…" autofocus/>
+    </div>
+    <div id="srch-list" style="display:flex;flex-direction:column;gap:9px;"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="screen-settings">
+
+    <!-- Reports shortcut -->
+    <div class="settings-section">
+      <div class="settings-hd">📊 Reports</div>
+      <div style="padding:10px 14px;">
+        <button class="btn btn-outline" id="goto-reports-btn" style="width:100%;">📄 View Monthly Reports &amp; Export PDF</button>
+      </div>
+    </div>
+
+    <!-- Consultant Profile -->
+    <div class="settings-section">
+      <div class="settings-hd">👤 Your Consultant Profile</div>
+      <div style="padding:12px 14px;display:flex;flex-direction:column;gap:9px;">
+        <div class="fg"><label class="flbl">Your Name</label><input class="fi" id="set-name" placeholder="Dr. / Your full name"/></div>
+        <div class="fg"><label class="flbl">Phone</label><input class="fi" id="set-phone" type="tel" placeholder="98xxxxxx"/></div>
+        <div class="fg"><label class="flbl">Address / Clinic</label><input class="fi" id="set-addr" placeholder="Namakkal, Tamil Nadu"/></div>
+        <button class="btn btn-green" id="save-profile-btn">💾 Save Profile</button>
+      </div>
+    </div>
+
+    <!-- Reminder Settings -->
+    <div class="settings-section">
+      <div class="settings-hd">🔔 Daily Reminder – 8:00 AM</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Follow-up due today</div><div class="settings-sub">Alert for today's follow-up visits</div></div>
+        <button class="toggle on" id="tog-fu-today" data-key="rem_fu_today"></button>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Follow-up due tomorrow</div><div class="settings-sub">Advance reminder for tomorrow</div></div>
+        <button class="toggle on" id="tog-fu-tmrw" data-key="rem_fu_tmrw"></button>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Visits with no follow-up</div><div class="settings-sub">Active visits missing a follow-up date</div></div>
+        <button class="toggle on" id="tog-no-fu" data-key="rem_no_fu"></button>
+      </div>
+      <div style="padding:10px 14px;">
+        <button class="btn btn-outline" id="test-notif-btn" style="width:100%;">🔔 Test Notification Now</button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<button id="fab">+</button>
+<div id="toast"></div>
+
+<!-- ═══ VISIT MODAL ═══ -->
+<div class="mo" id="visit-mo">
+<div class="mbox">
+  <div class="mhandle"></div>
+  <div class="mtitle"><span id="visit-mo-title">New Visit</span><button class="mclose" id="visit-mo-close">✕</button></div>
+  <div class="mbody">
+    <div class="msec" style="border-top:none;padding-top:0;">Client</div>
+    <div class="fg">
+      <label class="flbl">Farmer Name *</label>
+      <div id="cpick-wrap">
+        <input type="text" id="cpick-input" placeholder="Type name or pick from clients…" autocomplete="off"/>
+        <div id="cpick-dd"></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flbl">Phone</label><input class="fi" id="vf-phone" type="tel" placeholder="98xxxxxx"/></div>
+      <div class="fg"><label class="flbl">Village</label><input class="fi" id="vf-village" placeholder="Village"/></div>
+    </div>
+    <div class="msec">Visit Info</div>
+    <div class="frow">
+      <div class="fg"><label class="flbl">Visit Date *</label><input class="fi" id="vf-date" type="date"/></div>
+      <div class="fg"><label class="flbl">Follow-up Date</label><input class="fi" id="vf-followup" type="date"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flbl">Fees (Rs.)</label><input class="fi" id="vf-fees" type="number" placeholder="500"/></div>
+      <div class="fg"><label class="flbl">Status</label>
+        <select class="fsel" id="vf-status">
+          <option>Active</option><option>Ongoing</option>
+          <option>Recovered</option><option>Referred</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label class="flbl">General Notes</label><textarea class="fta" id="vf-notes" placeholder="Overall visit observations…"></textarea></div>
+    <div class="msec">Shed / Flock Details</div>
+    <div id="flocks-wrap"></div>
+    <button class="addflock" id="add-flock-btn">+ Add Another Shed / Flock</button>
+    <div class="btn-row" style="margin-top:2px;">
+      <button class="btn btn-green" id="save-visit-btn">Save Visit</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ CLIENT MODAL ═══ -->
+<div class="mo" id="client-mo">
+<div class="mbox">
+  <div class="mhandle"></div>
+  <div class="mtitle"><span id="client-mo-title">Register Client</span><button class="mclose" id="client-mo-close">✕</button></div>
+  <div class="mbody">
+    <div class="frow">
+      <div class="fg"><label class="flbl">Farmer Name *</label><input class="fi" id="cf-name" placeholder="Full name"/></div>
+      <div class="fg"><label class="flbl">Phone</label><input class="fi" id="cf-phone" type="tel" placeholder="98xxxxxx"/></div>
+    </div>
+    <div class="fg"><label class="flbl">Village / Address</label><input class="fi" id="cf-village" placeholder="Village, Taluk"/></div>
+    <div class="fg"><label class="flbl">Total Farm Capacity (birds)</label><input class="fi" id="cf-capacity" type="number" placeholder="e.g. 20000"/></div>
+    <div class="fg"><label class="flbl">Google Maps Link</label><input class="fi" id="cf-maps" type="url" placeholder="https://maps.google.com/…"/></div>
+    <div class="fg"><label class="flbl">Notes / Remarks</label><textarea class="fta" id="cf-notes" placeholder="Farm type, history, special notes…"></textarea></div>
+    <div class="btn-row"><button class="btn btn-green" id="save-client-btn">Save Client</button></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ DETAIL OVERLAY ═══ -->
+<div id="det">
+  <div id="det-top">
+    <button id="det-back">‹</button>
+    <div><div class="det-name" id="det-name"></div><div class="det-sub" id="det-sub"></div></div>
+  </div>
+  <div id="det-body"></div>
+  <div id="det-acts">
+    <button class="btn btn-outline" id="det-edit">Edit</button>
+    <button class="btn btn-red" id="det-del">Delete</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════
+//  STORAGE & DATA
+// ════════════════════════════════════
+const VK='pl_visits_v3',CK='pl_clients_v3',SK='pl_settings_v1';
+let visits=[],clients=[],settings={};
+let editVId=null,editCId=null,detMode=null;
+let calDate=new Date(),calSel=null,deferInstall=null;
+let flockN=0,pickedCId=null;
+
+function load(){
+  try{visits=JSON.parse(localStorage.getItem(VK))||[];}catch{visits=[];}
+  try{clients=JSON.parse(localStorage.getItem(CK))||[];}catch{clients=[];}
+  try{settings=JSON.parse(localStorage.getItem(SK))||{};}catch{settings={};}
+  if(settings.rem_fu_today===undefined)settings.rem_fu_today=true;
+  if(settings.rem_fu_tmrw===undefined)settings.rem_fu_tmrw=true;
+  if(settings.rem_no_fu===undefined)settings.rem_no_fu=true;
+}
+const saveV=()=>localStorage.setItem(VK,JSON.stringify(visits));
+const saveC=()=>localStorage.setItem(CK,JSON.stringify(clients));
+const saveS=()=>localStorage.setItem(SK,JSON.stringify(settings));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const today=()=>new Date().toISOString().slice(0,10);
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_S=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtD(d){if(!d)return'—';const[y,m,day]=d.split('-');return`${day} ${MONTHS_S[+m-1]} ${y}`;}
+const daysDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/86400000);
+const clientBy=id=>clients.find(c=>c.id===id);
+const visitsOf=cid=>visits.filter(v=>v.clientId===cid).sort((a,b)=>b.visitDate.localeCompare(a.visitDate));
+
+// ════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ════════════════════════════════════
+//  TOP DATE
+// ════════════════════════════════════
+function setDate(){
+  const n=new Date();
+  const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  document.getElementById('tb-date').innerHTML=`${days[n.getDay()]}<br>${n.getDate()} ${MONTHS_S[n.getMonth()]} ${n.getFullYear()}`;
+}
+
+// ════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════
+function mkEmpty(msg){
+  const d=document.createElement('div');d.className='empty';
+  d.innerHTML=`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><p>${msg}</p>`;
+  return d;
+}
+function flockPills(flocks){
+  if(!flocks||!flocks.length)return'';
+  return flocks.map(f=>`<span class="fpill ${f.issue?'hi':''}">${f.shedName||'Flock'}${f.flockSize?' · '+Number(f.flockSize).toLocaleString():''}</span>`).join('');
+}
+function vCard(v,showFu=false){
+  const el=document.createElement('div');el.className='vcard';
+  if(showFu&&v.followupDate===today())el.classList.add('fu-today');
+  else if(showFu&&v.followupDate&&daysDiff(today(),v.followupDate)<=3)el.classList.add('fu-soon');
+  const fuTag=v.followupDate?`<span class="tag ${v.followupDate===today()?'r':'a'}">Follow-up: ${fmtD(v.followupDate)}</span>`:'';
+  el.innerHTML=`
+    <div class="vname">${v.farmerName}</div>
+    <div class="vmeta">
+      ${v.phone?`<span>Ph: ${v.phone}</span>`:''}
+      ${v.village?`<span>Loc: ${v.village}</span>`:''}
+      <span>${fmtD(v.visitDate)}</span>
+    </div>
+    <div class="vflocks">${flockPills(v.flocks)}</div>
+    <div class="tags">
+      ${v.status?`<span class="tag ${v.status==='Recovered'?'g':''}">${v.status}</span>`:''}
+      ${v.fees?`<span class="tag">Rs.${Number(v.fees).toLocaleString()}</span>`:''}
+      ${fuTag}
+      ${v.clientId?`<span class="tag g">Registered</span>`:''}
+    </div>`;
+  el.addEventListener('click',()=>showVisitDet(v.id));
+  return el;
+}
+
+// ════════════════════════════════════
+//  TODAY
+// ════════════════════════════════════
+function renderToday(){
+  const t=today();
+  const ta=visits.filter(v=>v.visitDate===t);
+  document.getElementById('s-today').textContent=ta.length;
+  document.getElementById('s-fu').textContent=visits.filter(v=>v.followupDate&&v.followupDate>=t&&v.status!=='Recovered').length;
+  document.getElementById('s-cl').textContent=clients.length;
+  const list=document.getElementById('today-list');list.innerHTML='';
+  if(!ta.length){list.appendChild(mkEmpty('No visits today. Tap + to add.'));return;}
+  ta.forEach(v=>list.appendChild(vCard(v)));
+}
+
+// ════════════════════════════════════
+//  FOLLOW-UPS
+// ════════════════════════════════════
+function renderFU(){
+  const t=today();
+  const arr=visits.filter(v=>v.followupDate&&v.followupDate>=t).sort((a,b)=>a.followupDate.localeCompare(b.followupDate));
+  const list=document.getElementById('fu-list');list.innerHTML='';
+  if(!arr.length){list.appendChild(mkEmpty('No upcoming follow-ups.'));return;}
+  let last=null;
+  arr.forEach(v=>{
+    if(v.followupDate!==last){
+      const d=document.createElement('div');d.className='slabel';
+      const df=daysDiff(t,v.followupDate);
+      d.textContent=df===0?'Today':df===1?'Tomorrow':`${fmtD(v.followupDate)}`;
+      list.appendChild(d);last=v.followupDate;
+    }
+    list.appendChild(vCard(v,true));
+  });
+}
+
+// ════════════════════════════════════
+//  CLIENTS
+// ════════════════════════════════════
+function renderClients(q=''){
+  const list=document.getElementById('cl-list');list.innerHTML='';
+  const addBtn=document.createElement('button');
+  addBtn.className='addflock';addBtn.style.marginBottom='3px';
+  addBtn.textContent='+ Register New Client';
+  addBtn.addEventListener('click',()=>openClientModal());
+  list.appendChild(addBtn);
+  let arr=q?clients.filter(c=>(c.name||'').toLowerCase().includes(q.toLowerCase())||(c.village||'').toLowerCase().includes(q.toLowerCase())):[...clients];
+  arr.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  if(!arr.length){list.appendChild(mkEmpty('No clients yet.'));return;}
+  arr.forEach(c=>{
+    const cv=visitsOf(c.id);
+    const el=document.createElement('div');el.className='cccard';
+    el.innerHTML=`
+      <div class="ccname">${c.name}</div>
+      <div class="ccmeta">
+        ${c.phone?`<span>Ph: ${c.phone}</span>`:''}
+        ${c.village?`<span>${c.village}</span>`:''}
+        ${c.capacity?`<span>${Number(c.capacity).toLocaleString()} birds</span>`:''}
+      </div>
+      <div class="cc-stats">
+        <div class="cc-stat"><strong>${cv.length}</strong>Visits</div>
+        ${cv.length?`<div class="cc-stat"><strong>${fmtD(cv[0].visitDate)}</strong>Last Visit</div>`:''}
+        ${c.maps?`<div class="cc-stat" style="cursor:pointer" onclick="event.stopPropagation();window.open('${c.maps}','_blank')"><strong>Map</strong>Open</div>`:''}
+      </div>`;
+    el.addEventListener('click',()=>showClientDet(c.id));
+    list.appendChild(el);
+  });
+}
+document.getElementById('cl-search').addEventListener('input',e=>renderClients(e.target.value));
+
+// ════════════════════════════════════
+//  REPORTS
+// ════════════════════════════════════
+function initReportSelectors(){
+  const mo=document.getElementById('report-month');
+  const yr=document.getElementById('report-year');
+  mo.innerHTML=MONTHS.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+  const now=new Date();
+  mo.value=now.getMonth();
+  const curY=now.getFullYear();
+  yr.innerHTML='';
+  for(let y=curY;y>=curY-3;y--) yr.innerHTML+=`<option value="${y}">${y}</option>`;
+  yr.value=curY;
+}
+function renderReports(){
+  const mo=parseInt(document.getElementById('report-month').value);
+  const yr=parseInt(document.getElementById('report-year').value);
+  const moStr=String(mo+1).padStart(2,'0');
+  const prefix=`${yr}-${moStr}`;
+  const mvs=visits.filter(v=>v.visitDate&&v.visitDate.startsWith(prefix));
+  const totalFees=mvs.reduce((s,v)=>s+(parseFloat(v.fees)||0),0);
+  const totalFlocks=mvs.reduce((s,v)=>s+(v.flocks?v.flocks.length:0),0);
+  const fuCount=mvs.filter(v=>v.followupDate).length;
+
+  document.getElementById('report-stats').innerHTML=`
+    <div class="rs-card"><div class="rs-num">${mvs.length}</div><div class="rs-lbl">Visits</div></div>
+    <div class="rs-card"><div class="rs-num">Rs.${totalFees.toLocaleString()}</div><div class="rs-lbl">Revenue</div></div>
+    <div class="rs-card"><div class="rs-num">${totalFlocks}</div><div class="rs-lbl">Flocks Seen</div></div>
+    <div class="rs-card"><div class="rs-num">${fuCount}</div><div class="rs-lbl">Follow-ups Set</div></div>`;
+
+  document.getElementById('report-visits-label').textContent=`Visits in ${MONTHS[mo]} ${yr} (${mvs.length})`;
+  const list=document.getElementById('report-visits-list');list.innerHTML='';
+  if(!mvs.length){list.appendChild(mkEmpty('No visits this month.'));return;}
+  const sorted=[...mvs].sort((a,b)=>a.visitDate.localeCompare(b.visitDate));
+  let lastDate=null;
+  sorted.forEach(v=>{
+    if(v.visitDate!==lastDate){
+      const lbl=document.createElement('div');lbl.className='slabel';lbl.textContent=fmtD(v.visitDate);
+      list.appendChild(lbl);lastDate=v.visitDate;
+    }
+    list.appendChild(vCard(v));
+  });
+}
+document.getElementById('report-month').addEventListener('change',renderReports);
+document.getElementById('report-year').addEventListener('change',renderReports);
+
+// ════════════════════════════════════
+//  PDF EXPORT
+// ════════════════════════════════════
+document.getElementById('export-pdf-btn').addEventListener('click',exportPDF);
+
+function exportPDF(){
+  const {jsPDF}=window.jspdf;
+  if(!jsPDF){showToast('PDF library not loaded. Check internet.');return;}
+  const mo=parseInt(document.getElementById('report-month').value);
+  const yr=parseInt(document.getElementById('report-year').value);
+  const moStr=String(mo+1).padStart(2,'0');
+  const prefix=`${yr}-${moStr}`;
+  const mvs=[...visits.filter(v=>v.visitDate&&v.visitDate.startsWith(prefix))].sort((a,b)=>a.visitDate.localeCompare(b.visitDate));
+
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const PW=210,PH=297,ML=15,MR=15,MT=15,CW=PW-ML-MR;
+  let y=MT;
+  const consultName=settings.consultant_name||'Poultry Consultant';
+  const consultPhone=settings.consultant_phone||'';
+  const consultAddr=settings.consultant_addr||'Namakkal, Tamil Nadu';
+
+  function checkPage(need=10){
+    if(y+need>PH-15){doc.addPage();y=MT;}
+  }
+  function hline(col='#2a5c38'){
+    doc.setDrawColor(col);doc.setLineWidth(0.3);
+    doc.line(ML,y,PW-MR,y);y+=4;
+  }
+  function text(txt,x,sz,style='normal',col='#1a3d28'){
+    doc.setFontSize(sz);doc.setFont('helvetica',style);doc.setTextColor(col);
+    doc.text(String(txt),x,y);
+  }
+
+  // ── HEADER ──
+  doc.setFillColor('#1a4d2e');doc.rect(0,0,PW,28,'F');
+  doc.setFontSize(16);doc.setFont('helvetica','bold');doc.setTextColor('#ffffff');
+  doc.text('PoultryLog',ML,12);
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor('#74c69d');
+  doc.text('Monthly Consultation Report',ML,18);
+  doc.setFontSize(9);doc.setTextColor('#ffffff');
+  doc.text(consultName,PW-MR,10,{align:'right'});
+  if(consultPhone)doc.text('Ph: '+consultPhone,PW-MR,15,{align:'right'});
+  doc.text(consultAddr,PW-MR,20,{align:'right'});
+  y=34;
+
+  // ── REPORT TITLE ──
+  doc.setFontSize(13);doc.setFont('helvetica','bold');doc.setTextColor('#0d2b1a');
+  doc.text(`${MONTHS[mo]} ${yr} – Visit Report`,ML,y);y+=5;
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor('#567060');
+  doc.text(`Generated on ${fmtD(today())}  |  Total Visits: ${mvs.length}`,ML,y);y+=7;
+  hline('#2a5c38');
+
+  // ── SUMMARY BOX ──
+  const totalFees=mvs.reduce((s,v)=>s+(parseFloat(v.fees)||0),0);
+  const totalFlocks=mvs.reduce((s,v)=>s+(v.flocks?v.flocks.length:0),0);
+  const fuCount=mvs.filter(v=>v.followupDate).length;
+  const recovered=mvs.filter(v=>v.status==='Recovered').length;
+  const bw=(CW-6)/4;
+  const sumCards=[
+    {label:'Total Visits',val:mvs.length},
+    {label:'Total Revenue',val:'Rs.'+totalFees.toLocaleString()},
+    {label:'Flocks Treated',val:totalFlocks},
+    {label:'Recovered',val:recovered},
+  ];
+  sumCards.forEach((card,i)=>{
+    const cx=ML+i*(bw+2);
+    doc.setFillColor('#d0f0dc');doc.roundedRect(cx,y,bw,14,2,2,'F');
+    doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor('#1a4d2e');
+    doc.text(String(card.val),cx+bw/2,y+7,{align:'center'});
+    doc.setFontSize(6);doc.setFont('helvetica','normal');doc.setTextColor('#567060');
+    doc.text(card.label,cx+bw/2,y+12,{align:'center'});
+  });
+  y+=20;hline('#aad4b8');
+
+  if(!mvs.length){
+    doc.setFontSize(10);doc.setTextColor('#567060');doc.text('No visits recorded for this month.',ML,y);
+    doc.save(`PoultryLog_${MONTHS[mo]}_${yr}.pdf`);showToast('PDF downloaded!');return;
+  }
+
+  // ── VISIT LIST ──
+  doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor('#1a4d2e');
+  doc.text('Visit Details',ML,y);y+=6;
+
+  let lastDate2=null;
+  mvs.forEach((v,vi)=>{
+    checkPage(40);
+
+    // Date group header
+    if(v.visitDate!==lastDate2){
+      y+=2;
+      doc.setFillColor('#1a4d2e');doc.rect(ML,y-4,CW,7,'F');
+      doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor('#ffffff');
+      doc.text(fmtD(v.visitDate),ML+2,y);y+=5;
+      lastDate2=v.visitDate;
+    }
+
+    // Visit card bg
+    checkPage(30);
+    const cardY=y;
+    doc.setFillColor('#f4fbf5');doc.setDrawColor('#aad4b8');doc.setLineWidth(0.2);
+    doc.roundedRect(ML,y,CW,8,1,1,'FD');
+
+    // Farmer name + village + phone
+    doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor('#0d2b1a');
+    doc.text(`${vi+1}. ${v.farmerName}`,ML+2,y+5.5);
+    const metaParts=[v.village,v.phone?'Ph: '+v.phone:'',v.status].filter(Boolean).join('  |  ');
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor('#567060');
+    doc.text(metaParts,ML+55,y+5.5);
+    if(v.fees){
+      doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor('#2d6a4f');
+      doc.text('Rs.'+Number(v.fees).toLocaleString(),PW-MR-2,y+5.5,{align:'right'});
+    }
+    y+=10;
+
+    // Flocks
+    if(v.flocks&&v.flocks.length){
+      v.flocks.forEach((f,fi)=>{
+        checkPage(18);
+        doc.setFillColor('#eef7f0');doc.setDrawColor('#c8e6cc');doc.setLineWidth(0.15);
+        doc.roundedRect(ML+3,y,CW-3,fi===v.flocks.length-1?14:14,1,1,'FD');
+
+        doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.setTextColor('#1a4d2e');
+        const flockTitle=`${f.shedName||('Flock '+(fi+1))}  •  ${f.birdType||''}${f.breed?' ('+f.breed+')':''}${f.flockSize?' – '+Number(f.flockSize).toLocaleString()+' birds':''}${f.ageWeeks?' – Age: '+f.ageWeeks+' wks':''}${f.mortality?' – Mortality: '+f.mortality:''}`;
+        const wrapped=doc.splitTextToSize(flockTitle,CW-10);
+        doc.text(wrapped,ML+5,y+4.5);
+        let rowY=y+4.5+wrapped.length*3.5;
+
+        if(f.issue){
+          checkPage(8);
+          doc.setFontSize(7);doc.setFont('helvetica','bold');doc.setTextColor('#e8504a');doc.text('Issue:',ML+5,rowY);
+          doc.setFont('helvetica','normal');doc.setTextColor('#333');
+          const iw=doc.splitTextToSize(f.issue,CW-24);
+          doc.text(iw,ML+18,rowY);rowY+=iw.length*3.5;
+        }
+        if(f.treatment){
+          checkPage(8);
+          doc.setFontSize(7);doc.setFont('helvetica','bold');doc.setTextColor('#2d6a4f');doc.text('Rx:',ML+5,rowY);
+          doc.setFont('helvetica','normal');doc.setTextColor('#333');
+          const tw=doc.splitTextToSize(f.treatment,CW-22);
+          doc.text(tw,ML+15,rowY);rowY+=tw.length*3.5;
+        }
+        y=rowY+3;
+      });
+    }
+
+    // Follow-up
+    if(v.followupDate){
+      checkPage(6);
+      doc.setFontSize(7);doc.setFont('helvetica','bold');doc.setTextColor('#e8872a');
+      doc.text('Follow-up: '+fmtD(v.followupDate),ML+3,y);y+=5;
+    }
+    if(v.notes){
+      checkPage(7);
+      doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor('#567060');
+      const nw=doc.splitTextToSize('Note: '+v.notes,CW-6);doc.text(nw,ML+3,y);y+=nw.length*3.5+2;
+    }
+    y+=3;
+  });
+
+  // ── FOOTER ──
+  const pages=doc.internal.getNumberOfPages();
+  for(let p=1;p<=pages;p++){
+    doc.setPage(p);
+    doc.setFillColor('#f4fbf5');doc.rect(0,PH-10,PW,10,'F');
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor('#567060');
+    doc.text(`PoultryLog – ${consultName} – ${consultAddr}`,ML,PH-4);
+    doc.text(`Page ${p} of ${pages}`,PW-MR,PH-4,{align:'right'});
+  }
+
+  doc.save(`PoultryLog_${MONTHS[mo]}_${yr}.pdf`);
+  showToast('PDF saved!');
+}
+
+// ════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════
+function loadSettings(){
+  document.getElementById('set-name').value=settings.consultant_name||'';
+  document.getElementById('set-phone').value=settings.consultant_phone||'';
+  document.getElementById('set-addr').value=settings.consultant_addr||'';
+  ['rem_fu_today','rem_fu_tmrw','rem_no_fu'].forEach(key=>{
+    const tog=document.querySelector(`[data-key="${key}"]`);
+    if(tog){tog.classList.toggle('on',settings[key]!==false);}
+  });
+}
+document.getElementById('save-profile-btn').addEventListener('click',()=>{
+  settings.consultant_name=document.getElementById('set-name').value.trim();
+  settings.consultant_phone=document.getElementById('set-phone').value.trim();
+  settings.consultant_addr=document.getElementById('set-addr').value.trim();
+  saveS();showToast('Profile saved!');
+});
+document.querySelectorAll('.toggle').forEach(tog=>{
+  tog.addEventListener('click',()=>{
+    tog.classList.toggle('on');
+    const key=tog.dataset.key;
+    settings[key]=tog.classList.contains('on');
+    saveS();
+    if(settings[key]) requestNotifPerm();
+  });
+});
+
+// ════════════════════════════════════
+//  NOTIFICATIONS
+// ════════════════════════════════════
+function requestNotifPerm(){
+  if(!('Notification'in window))return;
+  if(Notification.permission==='default')Notification.requestPermission();
+}
+function scheduleFollowupNotif(v){
+  if(!v.followupDate||!('Notification'in window)||Notification.permission==='denied')return;
+  const go=()=>{
+    const ms=new Date(v.followupDate+'T08:00:00').getTime()-Date.now();
+    if(ms>0&&ms<7*86400000)setTimeout(()=>new Notification('PoultryLog – Follow-up Today',{body:`Visit with ${v.farmerName}${v.village?' ('+v.village+')':''} today.`,icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🐔</text></svg>'}),ms);
+  };
+  if(Notification.permission==='granted')go();
+  else Notification.requestPermission().then(p=>{if(p==='granted')go();});
+}
+
+// Daily 8 AM reminder check
+function scheduleDailyReminder(){
+  if(!('Notification'in window)||Notification.permission!=='granted')return;
+  const now=new Date();
+  const next8=new Date(now.getFullYear(),now.getMonth(),now.getDate(),8,0,0,0);
+  if(now>=next8)next8.setDate(next8.getDate()+1);
+  const ms=next8.getTime()-now.getTime();
+  setTimeout(()=>{
+    fireDailyReminder();
+    setInterval(fireDailyReminder,86400000);
+  },ms);
+}
+function fireDailyReminder(){
+  const t=today();
+  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
+  const tStr=tomorrow.toISOString().slice(0,10);
+  const msgs=[];
+  if(settings.rem_fu_today){
+    const fu=visits.filter(v=>v.followupDate===t);
+    if(fu.length)msgs.push(`${fu.length} follow-up(s) due today: ${fu.map(v=>v.farmerName).join(', ')}`);
+  }
+  if(settings.rem_fu_tmrw){
+    const fu=visits.filter(v=>v.followupDate===tStr);
+    if(fu.length)msgs.push(`${fu.length} follow-up(s) due tomorrow: ${fu.map(v=>v.farmerName).join(', ')}`);
+  }
+  if(settings.rem_no_fu){
+    const noFu=visits.filter(v=>v.status==='Active'&&!v.followupDate);
+    if(noFu.length)msgs.push(`${noFu.length} active visit(s) have no follow-up date set.`);
+  }
+  if(msgs.length){
+    new Notification('PoultryLog – Daily Reminder',{body:msgs.join('\n'),icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🐔</text></svg>'});
+  }
+}
+
+document.getElementById('test-notif-btn').addEventListener('click',()=>{
+  if(!('Notification'in window)){showToast('Notifications not supported');return;}
+  Notification.requestPermission().then(p=>{
+    if(p==='granted'){
+      const t=today();
+      const msgs=[];
+      const fu=visits.filter(v=>v.followupDate===t);
+      if(fu.length)msgs.push(`Follow-up today: ${fu.map(v=>v.farmerName).join(', ')}`);
+      const noFu=visits.filter(v=>v.status==='Active'&&!v.followupDate);
+      if(noFu.length)msgs.push(`${noFu.length} visit(s) missing follow-up date.`);
+      new Notification('PoultryLog – Test Reminder',{body:msgs.length?msgs.join('\n'):'All clear for today!'});
+      showToast('Test notification sent!');
+    } else showToast('Notification permission denied');
+  });
+});
+
+// ════════════════════════════════════
+//  CALENDAR
+// ════════════════════════════════════
+function renderCal(){
+  const y=calDate.getFullYear(),m=calDate.getMonth();
+  document.getElementById('cal-mo').textContent=`${MONTHS[m]} ${y}`;
+  const grid=document.getElementById('cal-grid');grid.innerHTML='';
+  'Su,Mo,Tu,We,Th,Fr,Sa'.split(',').forEach(d=>{const e=document.createElement('div');e.className='cdn';e.textContent=d;grid.appendChild(e);});
+  const fd=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),dip=new Date(y,m,0).getDate();
+  const t=today();
+  const dset=new Set();visits.forEach(v=>{if(v.visitDate)dset.add(v.visitDate);if(v.followupDate)dset.add(v.followupDate);});
+  for(let i=0;i<fd;i++){const e=document.createElement('div');e.className='cd om';e.textContent=dip-fd+i+1;grid.appendChild(e);}
+  for(let d=1;d<=dim;d++){
+    const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const e=document.createElement('div');e.className='cd';
+    if(ds===t)e.classList.add('today');
+    if(calSel===ds)e.classList.add('sel');
+    if(dset.has(ds))e.classList.add('has');
+    e.textContent=d;
+    e.addEventListener('click',()=>{calSel=ds;renderCal();renderCalDay();});
+    grid.appendChild(e);
+  }
+  const rem=42-fd-dim;for(let i=1;i<=rem;i++){const e=document.createElement('div');e.className='cd om';e.textContent=i;grid.appendChild(e);}
+}
+function renderCalDay(){
+  const lbl=document.getElementById('cal-day-lbl'),list=document.getElementById('cal-day-list');list.innerHTML='';
+  if(!calSel){lbl.textContent='Select a date';return;}
+  lbl.textContent=`Visits on ${fmtD(calSel)}`;
+  const arr=visits.filter(v=>v.visitDate===calSel||v.followupDate===calSel);
+  if(!arr.length){list.appendChild(mkEmpty('No visits on this date.'));return;}
+  arr.forEach(v=>list.appendChild(vCard(v,true)));
+}
+document.getElementById('cal-prev').addEventListener('click',()=>{calDate.setMonth(calDate.getMonth()-1);renderCal();});
+document.getElementById('cal-next').addEventListener('click',()=>{calDate.setMonth(calDate.getMonth()+1);renderCal();});
+
+// ════════════════════════════════════
+//  SEARCH
+// ════════════════════════════════════
+function renderSearch(q){
+  const list=document.getElementById('srch-list');list.innerHTML='';
+  if(!q)return;
+  const ql=q.toLowerCase();
+  const res=visits.filter(v=>
+    (v.farmerName||'').toLowerCase().includes(ql)||
+    (v.village||'').toLowerCase().includes(ql)||
+    (v.phone||'').includes(ql)||
+    (v.flocks||[]).some(f=>(f.breed||'').toLowerCase().includes(ql)||(f.issue||'').toLowerCase().includes(ql)||(f.shedName||'').toLowerCase().includes(ql)||(f.treatment||'').toLowerCase().includes(ql))
+  ).sort((a,b)=>b.visitDate.localeCompare(a.visitDate));
+  if(!res.length){list.appendChild(mkEmpty('No results found.'));return;}
+  res.forEach(v=>list.appendChild(vCard(v,true)));
+}
+document.getElementById('srch-input').addEventListener('input',e=>renderSearch(e.target.value));
+
+// ════════════════════════════════════
+//  FLOCK BLOCKS
+// ════════════════════════════════════
+function newFlockBlock(data={}){
+  flockN++;const n=flockN;
+  const div=document.createElement('div');div.className='fblock';div.dataset.fn=n;
+  div.innerHTML=`
+    <div class="fblock-hd"><span>Shed / Flock ${n}</span><button class="rmflock">Remove</button></div>
+    <div class="frow">
+      <div class="fg"><label class="flbl">Shed / Flock Name</label><input class="fi v-shed" placeholder="e.g. Shed A"/></div>
+      <div class="fg"><label class="flbl">Flock Size</label><input class="fi v-size" type="number" placeholder="5000"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flbl">Bird Type</label>
+        <select class="fsel v-btype">
+          <option value="Layer Chicken">Layer Chicken</option>
+          <option value="Broiler Chicken">Broiler Chicken</option>
+          <option value="Country Chicken">Country Chicken</option>
+          <option value="Turkey">Turkey</option>
+          <option value="Duck">Duck</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="fg"><label class="flbl">Breed</label><input class="fi v-breed" placeholder="e.g. BV-300"/></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label class="flbl">Bird Age (weeks)</label><input class="fi v-age" type="number" placeholder="24"/></div>
+      <div class="fg"><label class="flbl">Mortality Count</label><input class="fi v-mort" type="number" placeholder="0"/></div>
+    </div>
+    <div class="fg"><label class="flbl">Issue / Symptoms</label><textarea class="fta v-issue" placeholder="Symptoms in this shed…"></textarea></div>
+    <div class="fg"><label class="flbl">Diagnosis & Treatment</label><textarea class="fta v-treat" placeholder="Medicines, dosage…"></textarea></div>`;
+  if(data.shedName)div.querySelector('.v-shed').value=data.shedName;
+  if(data.flockSize)div.querySelector('.v-size').value=data.flockSize;
+  if(data.birdType)div.querySelector('.v-btype').value=data.birdType;
+  if(data.breed)div.querySelector('.v-breed').value=data.breed;
+  if(data.ageWeeks)div.querySelector('.v-age').value=data.ageWeeks;
+  if(data.mortality)div.querySelector('.v-mort').value=data.mortality;
+  if(data.issue)div.querySelector('.v-issue').value=data.issue;
+  if(data.treatment)div.querySelector('.v-treat').value=data.treatment;
+  div.querySelector('.rmflock').addEventListener('click',()=>{
+    if(document.querySelectorAll('.fblock').length>1)div.remove();
+    else alert('At least one flock is required.');
+  });
+  return div;
+}
+function getFlocks(){
+  return Array.from(document.querySelectorAll('.fblock')).map(d=>({
+    shedName:d.querySelector('.v-shed').value.trim(),
+    flockSize:d.querySelector('.v-size').value,
+    birdType:d.querySelector('.v-btype').value,
+    breed:d.querySelector('.v-breed').value.trim(),
+    ageWeeks:d.querySelector('.v-age').value,
+    mortality:d.querySelector('.v-mort').value,
+    issue:d.querySelector('.v-issue').value.trim(),
+    treatment:d.querySelector('.v-treat').value.trim(),
+  }));
+}
+document.getElementById('add-flock-btn').addEventListener('click',()=>document.getElementById('flocks-wrap').appendChild(newFlockBlock()));
+
+// ════════════════════════════════════
+//  CLIENT PICKER
+// ════════════════════════════════════
+function refreshDD(q){
+  const dd=document.getElementById('cpick-dd');
+  if(!q){dd.classList.remove('open');return;}
+  const arr=clients.filter(c=>(c.name||'').toLowerCase().includes(q.toLowerCase()));
+  if(!arr.length){dd.classList.remove('open');return;}
+  dd.innerHTML='';
+  arr.forEach(c=>{
+    const row=document.createElement('div');row.className='cpick-row';
+    row.innerHTML=`<span>${c.name}</span><span class="cpick-sub">${c.village||''}${c.phone?' · '+c.phone:''}</span>`;
+    row.addEventListener('click',()=>{
+      pickedCId=c.id;
+      document.getElementById('cpick-input').value=c.name;
+      document.getElementById('vf-phone').value=c.phone||'';
+      document.getElementById('vf-village').value=c.village||'';
+      dd.classList.remove('open');
+    });
+    dd.appendChild(row);
+  });
+  dd.classList.add('open');
+}
+document.getElementById('cpick-input').addEventListener('input',e=>{pickedCId=null;refreshDD(e.target.value);});
+document.addEventListener('click',e=>{if(!document.getElementById('cpick-wrap').contains(e.target))document.getElementById('cpick-dd').classList.remove('open');});
+
+// ════════════════════════════════════
+//  VISIT MODAL
+// ════════════════════════════════════
+function openVisitModal(eid=null){
+  editVId=eid;pickedCId=null;
+  document.getElementById('visit-mo-title').textContent=eid?'Edit Visit':'New Visit';
+  document.getElementById('flocks-wrap').innerHTML='';flockN=0;
+  if(eid){
+    const v=visits.find(x=>x.id===eid);
+    if(v){
+      document.getElementById('cpick-input').value=v.farmerName||'';
+      document.getElementById('vf-phone').value=v.phone||'';
+      document.getElementById('vf-village').value=v.village||'';
+      document.getElementById('vf-date').value=v.visitDate||today();
+      document.getElementById('vf-followup').value=v.followupDate||'';
+      document.getElementById('vf-fees').value=v.fees||'';
+      document.getElementById('vf-status').value=v.status||'Active';
+      document.getElementById('vf-notes').value=v.notes||'';
+      pickedCId=v.clientId||null;
+      (v.flocks&&v.flocks.length?v.flocks:[{}]).forEach(f=>document.getElementById('flocks-wrap').appendChild(newFlockBlock(f)));
+      document.getElementById('visit-mo').classList.add('open');return;
+    }
+  }
+  document.getElementById('cpick-input').value='';
+  ['vf-phone','vf-village','vf-followup','vf-fees','vf-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('vf-date').value=today();
+  document.getElementById('vf-status').value='Active';
+  document.getElementById('flocks-wrap').appendChild(newFlockBlock());
+  document.getElementById('visit-mo').classList.add('open');
+}
+const closeVM=()=>{document.getElementById('visit-mo').classList.remove('open');editVId=null;};
+document.getElementById('fab').addEventListener('click',()=>openVisitModal());
+document.getElementById('visit-mo-close').addEventListener('click',closeVM);
+document.getElementById('visit-mo').addEventListener('click',e=>{if(e.target===document.getElementById('visit-mo'))closeVM();});
+document.getElementById('save-visit-btn').addEventListener('click',()=>{
+  const name=document.getElementById('cpick-input').value.trim();
+  const date=document.getElementById('vf-date').value;
+  if(!name||!date){alert('Farmer Name and Visit Date are required.');return;}
+  let cid=pickedCId;
+  if(!cid){const ex=clients.find(c=>c.name.toLowerCase()===name.toLowerCase());if(ex)cid=ex.id;}
+  const visit={
+    id:editVId||uid(),farmerName:name,clientId:cid||null,
+    phone:document.getElementById('vf-phone').value.trim(),
+    village:document.getElementById('vf-village').value.trim(),
+    visitDate:date,followupDate:document.getElementById('vf-followup').value,
+    fees:document.getElementById('vf-fees').value,
+    status:document.getElementById('vf-status').value,
+    notes:document.getElementById('vf-notes').value.trim(),
+    flocks:getFlocks(),
+  };
+  if(editVId)visits=visits.map(v=>v.id===editVId?visit:v);
+  else visits.unshift(visit);
+  saveV();closeVM();renderAll();scheduleFollowupNotif(visit);
+  showToast('Visit saved!');
+});
+
+// ════════════════════════════════════
+//  CLIENT MODAL
+// ════════════════════════════════════
+function openClientModal(eid=null){
+  editCId=eid;
+  document.getElementById('client-mo-title').textContent=eid?'Edit Client':'Register Client';
+  const c=eid?clientBy(eid):{};
+  document.getElementById('cf-name').value=c.name||'';
+  document.getElementById('cf-phone').value=c.phone||'';
+  document.getElementById('cf-village').value=c.village||'';
+  document.getElementById('cf-capacity').value=c.capacity||'';
+  document.getElementById('cf-maps').value=c.maps||'';
+  document.getElementById('cf-notes').value=c.notes||'';
+  document.getElementById('client-mo').classList.add('open');
+}
+const closeCM=()=>{document.getElementById('client-mo').classList.remove('open');editCId=null;};
+document.getElementById('client-mo-close').addEventListener('click',closeCM);
+document.getElementById('client-mo').addEventListener('click',e=>{if(e.target===document.getElementById('client-mo'))closeCM();});
+document.getElementById('save-client-btn').addEventListener('click',()=>{
+  const name=document.getElementById('cf-name').value.trim();
+  if(!name){alert('Farmer name is required.');return;}
+  const c={id:editCId||uid(),name,
+    phone:document.getElementById('cf-phone').value.trim(),
+    village:document.getElementById('cf-village').value.trim(),
+    capacity:document.getElementById('cf-capacity').value,
+    maps:document.getElementById('cf-maps').value.trim(),
+    notes:document.getElementById('cf-notes').value.trim(),
+  };
+  if(editCId)clients=clients.map(x=>x.id===editCId?c:x);
+  else clients.unshift(c);
+  saveC();closeCM();renderAll();showToast('Client saved!');
+});
+
+// ════════════════════════════════════
+//  DETAIL VIEW
+// ════════════════════════════════════
+function showVisitDet(id){
+  const v=visits.find(x=>x.id===id);if(!v)return;
+  detMode='visit';
+  document.getElementById('det-name').textContent=v.farmerName;
+  document.getElementById('det-sub').textContent=`Visit · ${fmtD(v.visitDate)}${v.village?' · '+v.village:''}`;
+  const body=document.getElementById('det-body');body.innerHTML='';
+  const s1=mkDSec('Visit Info',[['Village',v.village],['Phone',v.phone],['Visit Date',fmtD(v.visitDate)],['Follow-up',v.followupDate?fmtD(v.followupDate):'Not scheduled'],['Fees',v.fees?'Rs.'+Number(v.fees).toLocaleString():null],['Status',v.status],['Notes',v.notes]]);
+  if(s1)body.appendChild(s1);
+  if(v.flocks&&v.flocks.length){
+    const lbl=document.createElement('div');lbl.className='slabel';lbl.textContent=`${v.flocks.length} Shed(s) / Flock(s)`;body.appendChild(lbl);
+    v.flocks.forEach((f,i)=>{
+      const fs=mkDSec(f.shedName||`Flock ${i+1}`,[['Bird Type',f.birdType],['Breed',f.breed],['Flock Size',f.flockSize?Number(f.flockSize).toLocaleString()+' birds':null],['Bird Age',f.ageWeeks?f.ageWeeks+' wks':null],['Mortality',f.mortality?f.mortality+' birds':null],['Issue',f.issue],['Treatment',f.treatment]]);
+      if(fs)body.appendChild(fs);
+    });
+  }
+  document.getElementById('det-edit').onclick=()=>{closeDet();openVisitModal(id);};
+  document.getElementById('det-del').onclick=()=>{if(!confirm('Delete this visit?'))return;visits=visits.filter(x=>x.id!==id);saveV();closeDet();renderAll();showToast('Deleted.');};
+  document.getElementById('det').classList.add('open');
+}
+function showClientDet(id){
+  const c=clientBy(id);if(!c)return;
+  detMode='client';
+  document.getElementById('det-name').textContent=c.name;
+  document.getElementById('det-sub').textContent=`${c.village||''}${c.phone?' · '+c.phone:''}`.trim();
+  const body=document.getElementById('det-body');body.innerHTML='';
+  const s1=mkDSec('Client Info',[['Phone',c.phone],['Village',c.village],['Farm Capacity',c.capacity?Number(c.capacity).toLocaleString()+' birds':null],['Notes',c.notes]]);
+  if(s1)body.appendChild(s1);
+  if(c.maps){const mb=document.createElement('button');mb.className='btn btn-outline';mb.style.width='100%';mb.textContent='Open in Google Maps';mb.addEventListener('click',()=>window.open(c.maps,'_blank'));body.appendChild(mb);}
+  const cv=visitsOf(id);
+  const vl=document.createElement('div');vl.className='slabel';vl.textContent=`Visit History (${cv.length})`;body.appendChild(vl);
+  if(!cv.length){body.appendChild(mkEmpty('No visits yet.'));}
+  else{cv.forEach(v=>{const vh=document.createElement('div');vh.className='vhi';vh.innerHTML=`<div class="vhi-date">${fmtD(v.visitDate)}</div><div class="vhi-info">${v.flocks&&v.flocks.length?v.flocks.map(f=>`${f.shedName||'Flock'}${f.issue?' – '+f.issue.slice(0,35):'...'}`).join(' | '):'No flock data'}</div>`;vh.addEventListener('click',()=>{closeDet();showVisitDet(v.id);});body.appendChild(vh);});}
+  document.getElementById('det-edit').onclick=()=>{closeDet();openClientModal(id);};
+  document.getElementById('det-del').onclick=()=>{
+    const cv2=visitsOf(id);
+    if(!confirm(cv2.length?`Delete client and unlink ${cv2.length} visit(s)?`:'Delete this client?'))return;
+    clients=clients.filter(x=>x.id!==id);visits=visits.map(v=>v.clientId===id?{...v,clientId:null}:v);
+    saveC();saveV();closeDet();renderAll();showToast('Client deleted.');
+  };
+  document.getElementById('det').classList.add('open');
+}
+function mkDSec(title,rows){
+  const s=document.createElement('div');s.className='dsec';
+  s.innerHTML=`<div class="dsec-t">${title}</div>`;
+  let any=false;
+  rows.forEach(([k,val])=>{if(!val)return;any=true;const r=document.createElement('div');r.className='drow';r.innerHTML=`<div class="dkey">${k}</div><div class="dval">${val}</div>`;s.appendChild(r);});
+  return any?s:null;
+}
+function closeDet(){document.getElementById('det').classList.remove('open');}
+document.getElementById('det-back').addEventListener('click',closeDet);
+
+// ════════════════════════════════════
+//  TABS
+// ════════════════════════════════════
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    btn.classList.add('active');
+    const tab=btn.dataset.tab;
+    // calendar and search tabs don't have their own screen-reports/settings
+    // but reports is linked from settings
+    const screenId = tab==='settings' ? 'screen-settings' : 'screen-'+tab;
+    const sc=document.getElementById(screenId);
+    if(sc)sc.classList.add('active');
+    if(tab==='today')renderToday();
+    else if(tab==='followups')renderFU();
+    else if(tab==='clients')renderClients();
+    else if(tab==='calendar'){renderCal();renderCalDay();}
+    else if(tab==='search'){document.getElementById('srch-input').focus();}
+    else if(tab==='settings'){loadSettings();}
+  });
+});
+
+// Reports shortcut from Settings
+document.getElementById('goto-reports-btn').addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-reports').classList.add('active');
+  initReportSelectors();renderReports();
+});
+
+// ════════════════════════════════════
+//  PWA INSTALL
+// ════════════════════════════════════
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferInstall=e;document.getElementById('ib').style.display='flex';});
+document.getElementById('ib-install').addEventListener('click',async()=>{if(!deferInstall)return;deferInstall.prompt();await deferInstall.userChoice;deferInstall=null;document.getElementById('ib').style.display='none';});
+document.getElementById('ib-x').addEventListener('click',()=>document.getElementById('ib').style.display='none');
+
+// ════════════════════════════════════
+//  RENDER ALL + INIT
+// ════════════════════════════════════
+function renderAll(){
+  renderToday();renderFU();renderClients();
+  const q=document.getElementById('srch-input').value;if(q)renderSearch(q);
+  // refresh calendar dots if calendar screen is visible
+  if(document.getElementById('screen-calendar').classList.contains('active'))renderCal();
+}
+
+load();setDate();loadSettings();renderAll();
+renderCal();renderCalDay();
+initReportSelectors();
+setTimeout(()=>{
+  requestNotifPerm();
+  scheduleDailyReminder();
+},2500);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
